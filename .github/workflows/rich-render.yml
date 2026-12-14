@@ -1,0 +1,33 @@
+name: rich-render
+on:
+  push:
+    paths: ["rich-src/*.html"]
+  workflow_dispatch:
+concurrency:
+  group: rich-render
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            rich-src
+            rich
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: |
+          cd rich-src
+          npm init -y >/dev/null
+          npm i -s playwright@1.49.1 @fontsource/unbounded@5.1.0 @fontsource/montserrat@5.1.0
+          npx playwright install --with-deps chromium
+      - run: node rich-src/render.js
+      - run: |
+          git config user.name "rich-render"
+          git config user.email "rich-render@users.noreply.github.com"
+          git add rich
+          git diff --cached --quiet || (git commit -m "rich: рендер плиток" && git pull --rebase -q && git push)
